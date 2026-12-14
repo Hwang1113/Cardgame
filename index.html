@@ -172,6 +172,20 @@ textarea{font-size:12px;resize:vertical;word-break:break-all;display:block}
 .legacy .emblem{margin-right:10px}.legacy #left>*+*{margin-top:12px}.legacy .handArea>*+*{margin-left:18px}.legacy button .ico{margin-right:3px}
 .legacy .controls button{margin-bottom:3px}
 @media(max-width:760px){.legacy .handArea>*+*{margin:12px 0 0}.legacy .opponents>*+*{margin-left:4px}.legacy .line>*+*{margin-left:4px}.legacy .controls button{margin:3px}}
+.shownTag{position:absolute;right:3px;top:4px;z-index:2;background:#08604f;color:white;font-size:12px;padding:3px 7px;border:2px solid #fff6d7;border-radius:9px;box-shadow:0 2px 5px #0002}
+.publicRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px}
+.publicRow small{font-size:11px;font-weight:900;color:#ffe49a;margin-right:2px}.publicRow b,.publicRow i{padding:3px 6px;border-radius:6px;color:#302324;line-height:1.35}
+.publicRow i{color:#cce1db;font-style:normal;border:1px dashed #a6c9b9}
+.life{font-size:21px;text-shadow:0 1px 4px #4006}
+#injury{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:28;pointer-events:none;width:max-content;max-width:94vw;display:grid;gap:5px}
+.lossAlert{border:2px solid #ffd2be;background:#a5263a;color:#fffdfa;padding:11px 26px;box-shadow:0 8px 32px #26030b77;border-radius:17px;text-align:center;animation:pop .3s ease-out}
+.lossAlert small{font-weight:800;font-size:14px;color:#ffdfcf}.lossLine{font-size:20px;font-weight:900;line-height:1.5}
+.lossAlert .lossLine{font-size:clamp(18px,3vw,26px)}
+.stage .lossLine{color:#fff;background:#a5293c;border-radius:12px;padding:4px 15px;font-size:16px}
+.damageLog{background:#ffe4df;padding:10px;border-radius:10px;margin:5px 0;border-left:4px solid #c42742}.damageLog .lossLine{color:#a82240;font-size:14px}
+.wounded .life{animation:ouch .55s ease-out 3}.wounded{border-color:#ff7278!important;box-shadow:0 0 0 3px #fc556940!important}
+@keyframes ouch{50%{color:white;transform:scale(1.4);text-shadow:0 0 16px red}}
+@media(max-width:700px){.publicRow{font-size:11px;justify-content:center}.publicRow b,.publicRow i{padding:3px}.publicRow small{width:100%;text-align:center}.life{font-size:16px}.lossAlert{padding:8px 16px}.shownTag{font-size:10px}}
 </style></head>
 <body>
 <header><div class="wrap head">
@@ -210,17 +224,17 @@ textarea{font-size:12px;resize:vertical;word-break:break-all;display:block}
 <div class="modalTop"><h2 id="modalTitle"></h2><button data-do="close" aria-label="닫기">×</button></div>
 <div id="contents"></div></section></div>
 <div id="notice" aria-live="polite" hidden></div>
-<div id="fx" aria-hidden="true"></div>
+<div id="injury" role="alert"></div><div id="fx" aria-hidden="true"></div>
 <div id="networkConfig" hidden><input id="turnurl"><input id="turnname"><input id="turnpass" type="password"></div>
 <script>
 (()=>{
 'use strict';
 const C={
 '2':['초코더미','3장이면 탈락','단독으로 낼 수 없어요. 5로 없애거나 안코 트리플에 사용해요.'],
-'3':['마르멜','한 장 공개 후 교환','상대 손패 중 한 장을 모두에게 공개해요. 공개한 패와 나머지 뒷면 중 받을 카드 한 장을 고른 뒤 내 카드 한 장과 맞바꿔요.'],
+'3':['마르멜','한 장 공개 후 교환','상대 손패 중 한 장을 모두에게 공개해요. 상대 손패 두 장 중 받을 카드 한 장을 고른 뒤 내 카드 한 장과 맞바꿔요.'],
 '4':['뮤마','손패 전체 교환','4를 내고 남은 두 장과 상대의 손패 전체를 교환해요. 앞에 펼친 카드는 유지해요.'],
 '5':['마르미','초코더미 모두 제거','손의 초코더미를 전부 함께 내요. 두 장을 제거할 때만 이 마르미를 돌려받고 한 장만 뽑을 수 있어요. 회수하지 않으면 두 장을 뽑아요. 초코더미가 없어도 사용할 수 있어요.'],
-J:['모리','마망 회수와 조사','상대 앞에 놓인 마망을 덱에 섞어요. 펼친 마망이 없어도 상대 손에서 한 장을 뒷면으로 골라요. 마망이면 덱에 섞고 상대가 한 장 뽑아요. 그 외에는 그 한 장만 모두에게 보여 주고 돌려줘요.'],
+J:['모리','마망 회수와 조사','상대 앞에 놓인 마망을 덱에 섞어요. 펼친 마망이 없어도 상대 손에서 한 장을 골라요. 마망이면 덱에 섞고 상대가 한 장 뽑아요. 그 외에는 그 한 장만 모두에게 보여 주고 돌려줘요.'],
 Q:['레이미','안코 보유자 지목','지목한 상대가 안코를 들고 있으면 라이프 1개를 잃어요. 마망으로 막을 수 없어요.'],
 K:['안코','초코더미 보유자 공격','초코더미가 있는 상대는 장수에 관계없이 라이프를 1개씩 잃어요. 이번 차례에 뽑은 K는 단독으로 낼 수 없어요.'],
 Z:['마망','안코 피해 1회 방어','내 앞에 펼쳐 둬요. 안코 또는 안코 트리플의 피해를 한 번 막으면 덱에 섞어요. 손에 들고 있을 때는 방어하지 못해요.'],
@@ -242,13 +256,13 @@ function options(h,fresh){
  return a;
 }
 function createGame(players,first,no){
- let g={no,p:players.map(x=>({name:x.name,h:[],hp:2,known:[]})),round:1,turn:0,rev:0,active:first,first,deck:Array.from('22334455JJQQZ'),num:2,guard:-1,trap:-1,remaining:players.map((_,i)=>i),winner:-1,step:'play',peek:null,events:[],fresh:false};
+ let g={no,p:players.map(x=>({name:x.name,h:[],hp:2,known:[],face:[false,false]})),round:1,turn:0,rev:0,active:first,first,deck:Array.from('22334455JJQQZ'),num:2,guard:-1,trap:-1,remaining:players.map((_,i)=>i),winner:-1,step:'play',peek:null,events:[],fresh:false};
  for(let p of g.p)for(let i=0;i<2;i++)p.h.push(cut(g.deck,rand(g.deck.length)));
  g.deck.push('K');note(g,first,'','게임을 시작해요. 각자 손패 2장과 라이프 2개를 받았어요.',[],'선 플레이어');
  begin(g);return g;
 }
 function note(g,by,card,msg,to=[],verb=''){
- const e={id:g.events.length+1,turn:g.turn,round:g.round,by,card,msg,to,verb:verb||(card?cname(card):''),tm:Date.now()};
+ const e={id:g.events.length+1,turn:g.turn,round:g.round,by,card,msg,to,verb:verb||(card?cname(card):''),tm:Date.now(),hits:(g.hits||[]).splice(0)};
  g.events.push(e);if(card||to.length||verb==='탈락')g.last=e;return e;
 }
 function know(p,r){if(!p.known.includes(r))p.known.push(r)}
@@ -257,17 +271,19 @@ function unguard(g){if(g.guard>=0){g.guard=-1;g.deck.push('Z');return true}retur
 function hurt(g,j,why){
  let p=g.p[j];
  if(why!=='초코더미 3장'&&g.guard===j&&['안코','안코 트리플'].includes(why)){unguard(g);return p.name+' 마망 방어'}
+ let before=p.hp;
  if(why==='초코더미 3장')p.hp=0;else p.hp--;
+ if(!g.hits)g.hits=[];g.hits.push({j,why,before,hp:p.hp});
  if(p.hp>0)return p.name+' 라이프 −1';
  if(g.guard===j)unguard(g);
  if(g.trap===j){g.deck.push('K');g.trap=-1}
- g.deck.push(...p.h);p.h=[];p.known=[];g.remaining=g.remaining.filter(v=>v!==j);
+ g.deck.push(...p.h);p.h=[];p.face=[];p.known=[];g.remaining=g.remaining.filter(v=>v!==j);
  if(g.first===j)g.first=next(g,j);
  return p.name+' 탈락 ('+why+')';
 }
 function pull(g,j){
  let p=g.p[j];ensure(g.deck.length>0);
- let c=cut(g.deck,rand(g.deck.length));p.h.push(c);
+ let c=cut(g.deck,rand(g.deck.length));p.h.push(c);p.face.push(false);
  if(c==='2'){
   let three=count(p.h,'2')===3, source=g.trap;
   if(three||source>=0){
@@ -303,13 +319,14 @@ function rotate(g){
 function act(g,i,m){
  ensure(g.winner<0&&i===g.active&&m.rev===g.rev&&m.no===g.no);
  let p=g.p[i],h=p.h,t=m.to,r=m.r,used=[],msg='',dest=[],after=null,verb='';
- let take=r=>{ensure(h.includes(r));used.push(cut(h,h.indexOf(r)));forget(p,r)};
+ let take=r=>{ensure(h.includes(r));let j=r===m.r&&Number.isInteger(m.slot)&&h[m.slot]===r?m.slot:h.indexOf(r);used.push(cut(h,j));cut(p.face,j);forget(p,r)};
  if(g.peek){
   const v=g.peek;ensure(m.type==='exchange'&&[0,1].includes(m.pick)&&[0,1].includes(m.give));
   r='3';t=v.to;const q=g.p[t],show=m.pick===v.idx;
   [h[m.give],q.h[m.pick]]=[q.h[m.pick],h[m.give]];
-  q.known=[];p.known=[];know(show?p:q,v.card);
-  msg=(show?'공개한 '+cname(v.card):'뒷면 카드')+'와 손패 1장 교환';dest=[t];used.push('3');g.peek=null;
+  [p.face[m.give],q.face[m.pick]]=[q.face[m.pick],p.face[m.give]];
+  for(let a of [p,q])a.known=a.h.filter((x,k)=>a.face[k]);
+  msg=(p.face[m.give]?'공개된 '+cname(h[m.give]):'뒷면 카드')+'와 손패 1장 교환';dest=[t];used.push('3');g.peek=null;
  }else{
   ensure(m.type==='play'&&options(h,g.fresh).includes(r));
   const can=targets(g,i),dead=targeted(r)&&can.length===0;
@@ -319,23 +336,23 @@ function act(g,i,m){
   if(dead)msg='지정할 상대가 없어 효과 없이 사용';
   else switch(r){
    case '3':{
-    let q=g.p[t];if(rand(2))q.h.reverse();let card=q.h[m.pick];know(q,card);
+    let q=g.p[t];let card=q.h[m.pick];q.face[m.pick]=true;know(q,card);
     g.peek={idx:m.pick,to:t,card};g.step='exchange';g.rev++;
     note(g,i,r,'한 장 공개 · '+cname(card)+' ('+label(card)+')',[t],'마르멜 조사');return;
    }
    case '4':{
-    let q=g.p[t];[p.h,q.h]=[q.h,p.h];[p.known,q.known]=[q.known,p.known];msg='서로 손패 2장 전체 교환';break}
+    let q=g.p[t];[p.h,q.h]=[q.h,p.h];[p.known,q.known]=[q.known,p.known];[p.face,q.face]=[q.face,p.face];msg='서로 손패 2장 전체 교환';break}
    case '5':{
     let z=count(h,'2');while(h.includes('2'))take('2');
     msg=z?'초코더미 '+z+'장 제거':'초코더미 없이 사용';
-    if(z===2&&m.recover){h.push(cut(used,used.indexOf('5')));know(p,'5');msg+=' · 마르미 회수 후 1장 보충'}
+    if(z===2&&m.recover){h.push(cut(used,used.indexOf('5')));p.face.push(true);know(p,'5');msg+=' · 마르미 회수 후 1장 보충'}
     else if(z)msg+=' · '+z+'장 보충';
     break}
    case 'J':{
     let q=g.p[t];if(g.guard>=0&&g.guard!==i){msg=g.p[g.guard].name+'의 마망 회수 · ';unguard(g)}
-    if(rand(2))q.h.reverse();let x=q.h[m.pick];
-    if(x==='Z'){g.deck.push(cut(q.h,m.pick));forget(q,'Z');msg+='손의 마망을 덱에 섞고 1장 보충';after=()=>pull(g,t)}
-    else{know(q,x);msg+='한 장 공개 · '+cname(x)+' ('+label(x)+')'}
+    let x=q.h[m.pick];
+    if(x==='Z'){g.deck.push(cut(q.h,m.pick));cut(q.face,m.pick);forget(q,'Z');msg+='손의 마망을 덱에 섞고 1장 보충';after=()=>pull(g,t)}
+    else{q.face[m.pick]=true;know(q,x);msg+='한 장 공개 · '+cname(x)+' ('+label(x)+')'}
     break}
    case 'Q':{
     if(g.p[t].h.includes('K')){know(g.p[t],'K');msg='안코 발견 · '+hurt(g,t,'레이미')}else msg='안코가 없어 피해 없음';break}
@@ -344,11 +361,11 @@ function act(g,i,m){
     msg=dest.map(j=>{know(g.p[j],'2');return hurt(g,j,'안코')}).join(' · ')||'초코더미를 가진 상대 없음';break}
    case 'Z':g.guard=i;used=[];msg='마망 배치 · 안코 피해 한 번 방어';break;
    case 'M':{
-    used=h.filter(v=>v!=='Z');p.h=[];p.known=[];g.guard=i;
+    used=h.filter(v=>v!=='Z');p.h=[];p.face=[];p.known=[];g.guard=i;
     dest=can.filter(j=>g.p[j].h.includes('K'));msg=cname(used[0])+' 두 장 + 마망 배치 · ';
     if(dest.length){know(g.p[dest[0]],'K');msg+=hurt(g,dest[0],'마망 트리플')}else msg+='안코 보유 상대 없음';break}
    case 'A':{
-    if(unguard(g))msg='마망 회수 · ';p.h=[];p.known=[];used=['2','2'];g.trap=i;
+    if(unguard(g))msg='마망 회수 · ';p.h=[];p.face=[];p.known=[];used=['2','2'];g.trap=i;
     msg+='지정 불가 · 초코더미를 뽑을 때마다 라이프 −1';break}
   }
  }
@@ -360,18 +377,18 @@ function act(g,i,m){
 function snapshot(g,i){
  let mine=g.active===i&&g.winner<0;
  return {elapsed:Math.max(0,(g.winner<0?Date.now():g.events[g.events.length-1].tm)-g.events[0].tm),no:g.no,rev:g.rev,turn:g.turn,round:g.round,first:g.first,active:g.active,winner:g.winner,guard:g.guard,trap:g.trap,num:g.num,deck:g.deck.length,step:g.step,peek:g.peek,last:g.last,
- p:g.p.map(x=>({name:x.name,hp:x.hp,size:x.h.length})),hand:g.p[i].h.slice(),fresh:mine&&g.fresh,moves:mine&&!g.peek?options(g.p[i].h,g.fresh):[]}
+ p:g.p.map(x=>({name:x.name,hp:x.hp,size:x.h.length,shown:x.h.map((r,k)=>x.face[k]?r:null)})),hand:g.p[i].h.slice(),fresh:mine&&g.fresh,moves:mine&&!g.peek?options(g.p[i].h,g.fresh):[]}
 }
 function autoMove(g){
  let i=g.active,p=g.p[i],v=snapshot(g,i),o=targets(g,i),base={rev:g.rev,no:g.no},z=count(v.hand,'2');
  if(g.peek){let idx=g.peek.idx;return {...base,type:'exchange',pick:g.peek.card==='2'?1-idx:idx,give:v.hand.indexOf('2')>=0?v.hand.indexOf('2'):0}}
  let best=-Infinity,res;
  for(let r of v.moves)for(let t of (targeted(r)&&o.length?o:[-1])){
-  let known=t<0?[]:g.p[t].known, dmg=o.some(j=>g.p[j].known.includes('2')&&g.guard!==j);
+  let known=t<0?[]:g.p[t].known.concat(v.p[t].shown.filter(Boolean)), dmg=o.some(j=>g.p[j].known.includes('2')&&g.guard!==j);
   let score={A:102,M:88,K:dmg?120:62,Z:z?75:49,Q:known.includes('K')?129:v.hand.includes('K')||g.trap>=0?5:34,J:(g.guard>=0&&g.guard!==i?54:19)+(known.includes('Z')?15:0),'3':(z?68:29)+(known.includes('Z')?14:0),'4':(z?63:22)-(known.includes('2')?20:0),'5':z?g.trap>=0?25:64:10}[r];
   if(targeted(r)&&t===-1)score=-5;
   score+=rand(100)/100;
-  if(score>best){best=score;res={...base,type:'play',r,to:t,pick:rand(2),recover:true}}
+  if(score>best){best=score;let seen=t<0?[]:v.p[t].shown,idx=r==='J'&&seen.includes('Z')?seen.indexOf('Z'):seen.filter(x=>!x).length===1?seen.indexOf(null):rand(2);res={...base,type:'play',r,to:t,pick:idx,recover:true}}
  }
  return res;
 }
@@ -483,7 +500,7 @@ function openWire(w,isHost,code){
    last=Date.now();
    if(m.k==='ping')return;
    if(!init){
-    if(m.k!=='hello'||m.room!==room||m.v!==6)return deny('방 코드 또는 파일 버전을 확인해 주세요.');
+    if(m.k!=='hello'||m.room!==room||m.v!==7)return deny('방 코드 또는 파일 버전을 확인해 주세요.');
     clearTimeout(welcome);let key=typeof m.key==='string'&&m.key.length>16?m.key:'';
     let j=people.findIndex((p,i)=>i>0&&p.key&&p.key===key&&!p.bot);
     if(j>=0&&people[j].online)return deny('이미 접속 중인 자리예요. 다른 이름으로 참가하세요.');
@@ -521,7 +538,7 @@ function openWire(w,isHost,code){
    if(m.k==='events'){if(m.reset)w.hist=[];w.hist.push(...m.rows)}
    if(m.k==='state'){sentMove='';me=m.i;leader=m.leader;roster=m.seats;historyLog=w.hist.slice();accept(m.g)}
   };
-  w.send({k:'hello',room:code,v:6,name:myName(),key:read('key/'+code+'/'+myName())})
+  w.send({k:'hello',room:code,v:7,name:myName(),key:read('key/'+code+'/'+myName())})
  }
 }
 function reindex(){people.forEach((p,i)=>{if(p.link)p.link.seat(i)})}
@@ -727,7 +744,7 @@ function showLogs(){
  $('export').disabled=!historyLog.length;
  el.innerHTML=historyLog.length?historyLog.map(e=>{
   let bg=e.card?colors[e.card][0]:'#e4eee2';
-  return '<div class="event"><div class="byline"><small>'+(e.turn?e.turn+'턴':'준비')+'</small><span class="mini" style="background:'+bg+'">'+esc(e.verb)+'</span><span class="tm">'+time(e.tm)+'</span></div><span class="route">'+route(e)+'</span><p>'+esc(e.msg)+'</p></div>'
+  return '<div class="event '+(e.hits?.length?'damageLog':'')+'"><div class="byline"><small>'+(e.turn?e.turn+'턴':'준비')+'</small><span class="mini" style="background:'+bg+'">'+esc(e.verb)+'</span><span class="tm">'+time(e.tm)+'</span></div><span class="route">'+route(e)+'</span><p>'+esc(e.msg)+'</p>'+lossLines(e.hits)+'</div>'
  }).join(''):'<p class="empty">게임을 시작하면 턴별 행동이 기록돼요.</p>';
  if(bottom)scrollDown('logs')
 }
@@ -744,7 +761,7 @@ function renderStatus(){
  $('joinForm').querySelector('button').disabled=waiting;$('host').disabled=waiting;
  if(role==='host'&&roster.length&&!view)renderBoard()
 }
-function clearPick(){sel='';to=-1;pick=-1;give=-1;rec=true}
+let slot=-1;function clearPick(){slot=-1;sel='';to=-1;pick=-1;give=-1;rec=true}
 let received=0;
 function elapsed(){
  if(!view)return '00:00';
@@ -759,7 +776,9 @@ function accept(v){
  $('entry').hidden=true;$('room').hidden=false;$('mobileBar').hidden=false;$('leave').hidden=false;
  if((!prior&&v)||(prior&&!v)){side(v?'logs':'chat',false);$('side').classList.remove('open')}
  renderBoard();showLogs();if(!prior)showChat();
+ if(!v||!prior||prior.no!==v.no)$('injury').innerHTML='';
  if(v&&change){
+  if(prior&&prior.no===v.no)damageAlert(historyLog.filter(e=>e.id>(prior.last?.id||0)&&e.hits?.length));
   let turn=v.winner<0&&v.active===me;
   if(!prior||prior.no!==v.no||prior.turn!==v.turn)beep(turn?784:370);
   if(v.winner>=0)beep(988);
@@ -796,9 +815,16 @@ function tags(g,i){
  }
  return '<div class="miniTags">'+a.join(' ')+'</div>'
 }
+function visiblePick(p,i){
+ let r=p.shown[i];return r?art(r)+'공개 · '+cname(r):back(i+1)
+}
+function publicRow(p){
+ if(!p.shown.some(Boolean))return '';
+ return '<div class="publicRow"><small>공개</small>'+p.shown.map((r,i)=>r?'<b style="background:'+colors[r][0]+'">'+label(r)+' '+cname(r)+'</b>':'<i>뒷면</i>').join('')+'</div>'
+}
 function seat(g,i){
  let p=g.p[i],can=targeted(sel)&&targets(g,me).includes(i);
- return '<div id="seat'+i+'" class="seat '+(p.hp?'':'out ')+(i===g.active&&g.winner<0?'on ':'')+(can?'targetable ':'')+(i===to?'selected':'')+'" '+(can?'data-do="to" data-v="'+i+'"':'')+'><div class="between"><div class="line">'+avatar(i)+'<div class="nick">'+bname(i)+'</div></div>'+backs(p.size)+'</div><div class="between">'+lives(p)+tags(g,i)+'</div></div>'
+ return '<div id="seat'+i+'" class="seat '+(p.hp?'':'out ')+(i===g.active&&g.winner<0?'on ':'')+(can?'targetable ':'')+(i===to?'selected':'')+'" '+(can?'data-do="to" data-v="'+i+'"':'')+'><div class="between"><div class="line">'+avatar(i)+'<div class="nick">'+bname(i)+'</div></div>'+(p.shown.some(Boolean)?'':backs(p.size))+'</div><div class="between">'+lives(p)+tags(g,i)+'</div>'+publicRow(p)+'</div>'
 }
 function stage(g){
  let e=g.last;
@@ -809,13 +835,13 @@ function stage(g){
  }
  if(!e)return '<div class="stage"><div class="activeText">첫 번째 차례</div><h2>'+bname(g.active)+'부터 시작해요</h2><div class="activeText">초코더미를 피하고 마지막까지 살아남으세요.</div></div>';
  let a=e.card,from='<span class="name">'+bname(e.by)+'</span>',dest=e.to.length?e.to.map(bname).join(', '):a==='2'?'탈락':e.verb==='안코 트리플'?'테이블':a==='K'?'상대 전체':'자신';
- return '<div class="stage">'+previous+'<div class="activeText">'+e.turn+'턴 '+(g.peek?'· 교환 중':'· 행동 결과')+'</div><div class="actor">'+from+'<span class="impact"><span class="avatar" style="background:'+colors[a][0]+'">'+art(a)+'</span>'+esc(e.verb)+icon('arrow')+'</span><span class="name">'+dest+'</span></div><div class="desc" aria-live="polite">'+esc(e.msg)+'</div></div>'
+ return '<div class="stage">'+previous+'<div class="activeText">'+e.turn+'턴 '+(g.peek?'· 교환 중':'· 행동 결과')+'</div><div class="actor">'+from+'<span class="impact"><span class="avatar" style="background:'+colors[a][0]+'">'+art(a)+'</span>'+esc(e.verb)+icon('arrow')+'</span><span class="name">'+dest+'</span></div><div class="desc" aria-live="polite">'+esc(e.msg)+'</div>'+lossLines(e.hits)+'</div>'
 }
 function hand(g,active){
  return '<div class="hand">'+(g.hand.length?g.hand.map((r,i)=>{
-  let ok=active&&(g.peek||g.moves.includes(r)),marked=g.peek?i===give:sel===r||(sel==='A'||sel==='M');
+  let ok=active&&(g.peek||g.moves.includes(r)),marked=g.peek?i===give:(sel===r&&slot===i)||(sel==='A'||sel==='M');
   let stamp=(!g.peek&&g.fresh&&r==='K')?'<span class="lock">단독 사용 불가</span>':'';
-  return btn('card',card(r)+stamp,marked?'chosen':'',i,!ok,'title="'+esc(C[r][2])+'" aria-label="'+cname(r)+' '+(i+1)+'번"')
+  return btn('card',card(r)+stamp+(g.p[me].shown[i]?'<span class="shownTag">공개</span>':''),marked?'chosen':'',i,!ok,'title="'+esc(C[r][2])+'" aria-label="'+cname(r)+' '+(i+1)+'번"')
  }).join(''):'<div class="sub" style="color:#cedccd">'+(g.trap===me?'복귀 시 3장을 뽑아요.':'손패 없음')+'</div>')+'</div>'
 }
 function promptBox(g,active){
@@ -825,7 +851,7 @@ function promptBox(g,active){
  let o=targets(g,me);
  if(g.peek){
   let v=g.peek;
-  return '<h3>교환할 두 카드를 선택하세요.</h3><div>'+bname(v.to)+'에게서 받을 카드</div><div class="controls">'+[0,1].map(i=>btn('pick',i===v.idx?art(v.card)+cname(v.card):back(i+1),'pick '+(i===pick?'chosen':''),i)).join('')+'</div><div class="controls"><span>줄 카드</span>'+g.hand.map((r,i)=>btn('give',cname(r),'pick '+(i===give?'chosen':''),i)).join('')+'</div><div class="controls">'+btn('exchange','교환 확정','gold','',pick<0||give<0)+'</div>'
+  return '<h3>교환할 두 카드를 선택하세요.</h3><div>'+bname(v.to)+'에게서 받을 카드</div><div class="controls">'+[0,1].map(i=>btn('pick',visiblePick(g.p[v.to],i),'pick '+(i===pick?'chosen':''),i)).join('')+'</div><div class="controls"><span>줄 카드</span>'+g.hand.map((r,i)=>btn('give',cname(r)+(g.p[me].shown[i]?' · 공개':''),'pick '+(i===give?'chosen':''),i)).join('')+'</div><div class="controls">'+btn('exchange','교환 확정','gold','',pick<0||give<0)+'</div>'
  }
  let combo=g.moves.find(r=>r==='M'||r==='A');
  if(combo)h+=btn('choose','✦ '+cname(combo)+' 사용','pink small',combo);
@@ -836,7 +862,7 @@ function promptBox(g,active){
  else if(needs){
   h+=C[sel][1]+' · 상대를 선택하세요.<div class="controls">'+o.map(i=>btn('to',bname(i),'pick '+(to===i?'chosen':''),i)).join('')+'</div>';
   ready=to>=0;
-  if(ready&&blind){h+='<div class="controls">한 장 선택 '+[0,1].map(i=>btn('pick',back(i+1),'pick '+(pick===i?'chosen':''),i)).join('')+'</div>';ready=pick>=0;label=sel==='3'?'공개하기':'조사하기'}
+  if(ready&&blind){h+='<div class="controls">'+(sel==='3'?'공개할 한 장':'조사할 한 장')+' '+[0,1].map(i=>btn('pick',visiblePick(g.p[to],i),'pick '+(pick===i?'chosen':''),i)).join('')+'</div>';ready=pick>=0;label=sel==='3'?'공개하기':'조사하기'}
  }else if(sel==='5'&&count(g.hand,'2')===2){
   h+='초코더미 2장과 함께 내요.<div class="controls">'+btn('recover','마르미 회수 + 1장 뽑기','pick '+(rec?'chosen':''),1)+btn('recover','2장 뽑기','pick '+(!rec?'chosen':''),0)+'</div>'
  }else if(sel==='A')h+='마망을 회수하고 안코를 펼쳐요. 다음 차례까지 대상을 지정받지 않고, 초코더미를 뽑으면 장당 피해 1.';
@@ -857,6 +883,23 @@ function renderBoard(){
  $('left').innerHTML=banner+'<div class="statusBar"><div class="flex"><div class="stat"><span>TURN</span><b>'+g.turn+'턴</b></div><span class="pill">'+g.round+'라운드</span><span class="timer" id="elapsed">'+elapsed()+'</span></div><div class="caps"><div>덱 <em>'+g.deck+'장</em></div><div>초코더미 <em>'+g.num+'/6</em></div>'+(practice?'<span class="pill">연습</span>':btn('copy',room+icon('copy'),'pill'))+'</div></div>'+
  '<div class="opponents '+(others.length>2?'many':'')+'">'+others.map(i=>seat(g,i)).join('')+'</div>'+stage(g)+
  '<div class="tray '+(active?'active':'')+'" id="seat'+me+'"><div class="between trayTop"><div class="line">'+avatar(me)+'<strong>'+bname(me)+' (나)</strong>'+lives(g.p[me])+tags(g,me)+'</div><span class="highlight">'+(g.winner>=0?'게임 종료':active?'내 차례':bname(g.active)+'의 차례')+'</span></div><div class="handArea">'+hand(g,active)+'<div class="prompt">'+promptBox(g,active)+'</div></div></div>'
+}
+function lossLines(hits=[]){
+ return hits.map(h=>'<div class="lossLine"><b>'+bname(h.j)+'</b> '+(h.why==='초코더미 3장'?'즉시 탈락':'♥ −1 &nbsp; '+h.before+' → '+h.hp+(h.hp?'':' · 탈락'))+'</div>').join('')
+}
+let injuryTimer;
+function damageAlert(events){
+ if(!events.length)return;
+ let panel=$('injury');
+ for(let e of events){
+   let row=document.createElement('div');
+   row.className='lossAlert';
+   row.innerHTML='<small>'+e.turn+'턴 · '+bname(e.by)+' · '+esc(e.verb)+'</small>'+lossLines(e.hits);
+   panel.appendChild(row);
+   for(let h of e.hits)$('seat'+h.j)?.classList.add('wounded');
+ }
+ clearTimeout(injuryTimer);injuryTimer=setTimeout(()=>panel.innerHTML='',2900);
+ setTimeout(()=>beep(220),100);setTimeout(()=>beep(147),250)
 }
 function animateEvent(e){
  let start=$('seat'+e.by),center=document.querySelector('.stage');
@@ -884,7 +927,7 @@ function help(){
 }
 function rules(){
  let rows=Object.keys(C).map(r=>'<div class="rule"><span class="avatar" style="background:'+colors[r][0]+'">'+art(r)+'</span><div class="grow"><strong><em>'+label(r)+'</em>'+cname(r)+'</strong><p>'+C[r][2]+'</p></div></div>').join('');
- modal('마르멜 규칙서','<div class="flex"><span class="mini">2~5명</span><span class="mini">라이프 2개</span><span class="mini">손패 2장</span><span class="mini">총 18장</span></div><h3>끝까지 살아남으면 승리!</h3><p>라이프가 0이 되거나 손에 초코더미가 3장 모이면 즉시 탈락해요. 세 번째 초코더미에는 마망을 사용할 수 없어요. 탈락한 사람의 손패와 펼쳐 둔 카드는 덱으로 돌아가요.</p><h3>시작과 라운드</h3><p>2·3·4·5·J·Q 각 2장과 안코, 마망 각 1장으로 시작해요. 안코를 빼고 두 장씩 나눠 가진 뒤 안코를 덱에 섞어요. 선부터 입장 순으로 돌아요. 선이 탈락하면 다음 생존자가 선을 이어받아요. 한 바퀴가 끝날 때마다 초코더미 1장을 덱에 섞어 총 6장까지 늘려요. 선을 넘기는 것만으로는 늘어나지 않아요.</p><h3>내 차례</h3><ol><li>카드를 1장 자동으로 뽑아요. 뽑은 안코는 이번 차례에 단독 사용 불가예요.</li><li>카드 1장이나 트리플을 선택하고 확정하세요. 트리플은 조합 효과만 적용해요. 두 장만 내는 페어는 없어요.</li><li>부족한 만큼 한 장씩 뽑아 손패를 2장으로 맞춘 뒤 사용한 카드를 덱에 섞어요. 펼쳐진 카드는 남아요. 1대1도 손패는 2장이에요.</li></ol><p>교환은 동시에 처리해요. 공개한 한 장은 모두가 보고, 교환할 때 주는 카드는 당사자만 봐요.</p><h3>카드와 트리플</h3>'+rows+'<h3>이번 테스트의 임시 규칙</h3><p>안코 트리플로 지정할 수 있는 상대가 한 명도 없으면 마르멜, 뮤마, 모리, 레이미를 효과 없이 낼 수 있어요.</p><div class="controls">'+btn('close','확인','primary wide')+'</div>')
+ modal('마르멜 규칙서','<div class="flex"><span class="mini">2~5명</span><span class="mini">라이프 2개</span><span class="mini">손패 2장</span><span class="mini">총 18장</span></div><h3>끝까지 살아남으면 승리!</h3><p>라이프가 0이 되거나 손에 초코더미가 3장 모이면 즉시 탈락해요. 세 번째 초코더미에는 마망을 사용할 수 없어요. 탈락한 사람의 손패와 펼쳐 둔 카드는 덱으로 돌아가요.</p><h3>시작과 라운드</h3><p>2·3·4·5·J·Q 각 2장과 안코, 마망 각 1장으로 시작해요. 안코를 빼고 두 장씩 나눠 가진 뒤 안코를 덱에 섞어요. 선부터 입장 순으로 돌아요. 선이 탈락하면 다음 생존자가 선을 이어받아요. 한 바퀴가 끝날 때마다 초코더미 1장을 덱에 섞어 총 6장까지 늘려요. 선을 넘기는 것만으로는 늘어나지 않아요.</p><h3>내 차례</h3><ol><li>카드를 1장 자동으로 뽑아요. 뽑은 안코는 이번 차례에 단독 사용 불가예요.</li><li>카드 1장이나 트리플을 선택하고 확정하세요. 트리플은 조합 효과만 적용해요. 두 장만 내는 페어는 없어요.</li><li>부족한 만큼 한 장씩 뽑아 손패를 2장으로 맞춘 뒤 사용한 카드를 덱에 섞어요. 펼쳐진 카드는 남아요. 1대1도 손패는 2장이에요.</li></ol><p>교환은 동시에 처리해요.</p><h3>공개 카드</h3><p>마르멜과 모리로 공개한 카드, 회수한 마르미에는 ‘공개’ 표시가 붙어요. 카드를 교환해 주인이 바뀌어도 덱에 들어갈 때까지 모두가 볼 수 있어요. 이미 공개된 카드도 고를 수 있어요. 덱에서 다시 뽑으면 비공개예요.</p><h3>카드와 트리플</h3>'+rows+'<h3>이번 테스트의 임시 규칙</h3><p>안코 트리플로 지정할 수 있는 상대가 한 명도 없으면 마르멜, 뮤마, 모리, 레이미를 효과 없이 낼 수 있어요.</p><div class="controls">'+btn('close','확인','primary wide')+'</div>')
 }
 function directMenu(){
  modal('직접 연결','<p>방 코드 대신 연결문 두 개를 메신저로 주고받아요. 참가자 한 명마다 새로운 초대문이 필요해요.</p><div class="controls">'+btn('newManual','방장으로 시작','primary wide')+btn('directGuest','초대문으로 참가','outline wide')+'</div><p class="sub">연결문에는 네트워크 주소가 포함될 수 있어요. 아는 사람에게만 공유하세요.</p>')
@@ -901,7 +944,7 @@ function leave(){
  closed=true;clearTimeout(botTimer);if(uplink)uplink.end();people.forEach(p=>p.link&&p.link.end());
  if(peer)peer.destroy();location.reload()
 }
-function choose(r){clearPick();sel=r;if(targeted(r)&&targets(view,me).length===1)to=targets(view,me)[0];renderBoard()}
+function choose(r,k=-1){clearPick();sel=r;slot=k;if(targeted(r)&&targets(view,me).length===1)to=targets(view,me)[0];renderBoard()}
 function click(a,v){
  let j=Number(v);
  switch(a){
@@ -944,13 +987,13 @@ function click(a,v){
   case 'logs':case 'chat':return side(a);
   case 'collapse':$('side').classList.remove('open');return;
   case 'cancel':clearPick();break;
-  case 'card':if(view.peek){give=j;break}return choose(view.hand[j]);
+  case 'card':if(view.peek){give=j;break}return choose(view.hand[j],j);
   case 'choose':return choose(v);
   case 'to':to=j;pick=-1;break;
   case 'pick':pick=j;break;
   case 'give':give=j;break;
   case 'recover':rec=!!j;break;
-  case 'play':return move({type:'play',r:sel,to,pick,recover:rec});
+  case 'play':return move({type:'play',r:sel,slot,to,pick,recover:rec});
   case 'exchange':return move({type:'exchange',pick,give});
  }
  renderBoard()
