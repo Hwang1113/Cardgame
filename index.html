@@ -385,7 +385,7 @@ const C={
  K:['안코','초코더미 공격','초코더미를 가진 모든 상대에게 피해 1씩 주고 안코를 덱에 섞어요. 차례 시작에 뽑은 안코는 그 차례에 단독으로 낼 수 없어요. 이미 들고 있던 안코는 초코더미 2장과 함께 있어도 단독 사용이 가능해요.'],
  M:['마망 트리플','M과 같은 번호 2장','일반 마망과 번호가 같은 마쉬멜로 2장을 함께 내요. 일반 마망을 따로 두고 선의 마망을 펼쳐요. 안코를 든 상대는 피해 1을 받고 안코를 그대로 가져요. 내가 2장을 보충하고 같은 번호의 두 장은 사용 더미에 놓아요.'],
  A:['안코 트리플','다음 내 차례까지','안코를 숨겼을 때 구조자가 없거나 상대가 초코를 맞히면 발동해요. 안코를 앞에 펼치고 남은 덱, 사용 더미 전부, 낸 초코더미 2장과 펼쳐진 일반 마망을 모두 섞어요. 선의 마망은 그대로 두고 초코 2는 추가하지 않아요. 손패 보충 없이 차례를 마쳐요. 다음 내 차례까지 나는 지목되지 않고 구조할 수 없어요. 상대는 덱에서 초코더미를 뽑을 때마다 피해 1을 받아요. 보충은 포함하고 교환은 제외해요. 복귀 때 3장을 뽑고 안코를 덱에 섞은 뒤 바로 행동해요.'],
- R:['살려줘!','구조 요청','초코더미 2장을 공개하고 구조자를 모집해요. 구조자는 마쉬멜로 1장과 초코더미 1장을 교환해요. 숨긴 카드가 안코면 구조자마다 피해 1을 받아요.'],
+ R:['살려줘!','구조 요청','초코더미 2장을 공개하고 모두에게 도움을 요청해요. 다른 사람은 각자 참여하거나 통과해요. 구조자는 마쉬멜로 1장과 초코더미 1장을 교환해요. 숨긴 카드가 안코면 구조자마다 피해 1을 받아요.'],
  G:['맞혀봐!','계열 추리','초코더미 2장을 공개해요. 지목된 사람은 나머지 한 장의 계열을 맞혀요. 틀리면 두 장씩 교환해요.']
 };
 C.a=C['2'];
@@ -400,13 +400,15 @@ const targets=(g,i)=>seats(g).filter(j=>j!==i&&j!==g.trap);
 function next(g,i){for(let k=0;k<g.p.length;k++){i=(i+1)%g.p.length;if(g.p[i].hp)return i}return -1}
 function shields(g,i){return (g.guard===i?['Z']:[]).concat(g.p[i].gifts)}
 function shieldName(r){return r==='SM'?'선의 마망':r==='Z'?'마망':'선의 '+cname(r)}
-const rescueLimit=g=>Math.min(2,g.good.length,targets(g,g.active).length);
+// Everyone still playing can answer the open call, except the caller and the player away with Anko.
+const rescueResponders=g=>seats(g).filter(j=>j!==g.active&&j!==g.trap);
+const rescueLimit=g=>Math.min(2,typeof g.good==='number'?g.good:g.good.length,rescueResponders(g).length);
 function options(g){
  const h=g.p[g.active].h, n=chips(h);
  const a=Array.from(new Set(h.filter(x=>!chip(x)&&!(g.fresh&&x==='K'))));
- if(n>=2&&targets(g,g.active).length){
-  if(rescueLimit(g)&&(n===3||h.includes('K')))a.push('R');
-  a.push('G')
+ if(n>=2){
+  if((n===3||h.includes('K'))&&rescueLimit(g)>0)a.push('R');
+  if(targets(g,g.active).length)a.push('G')
  }
  if(h.includes('Z')&&['3','4','5','J','Q'].some(r=>count(h,r)===2))a.push('M');
  return a
@@ -598,9 +600,9 @@ function normal(g,m){
   const hidden=chips(h)===3?2:h.findIndex(c=>!chip(c));
   const exposed=[0,1,2].filter(k=>k!==hidden);
   if(r==='R'){
-   const limit=rescueLimit(g);ensure(limit>0&&can.length>0);
-   g.stats.asks++;waitFor(g,'rescue',{hidden,exposed,waiting:can,offers:[],limit,window:g.rev});
-   note(g,i,'R','초코더미 2장 공개 · 최대 '+limit+'명까지 구조에 참여할 수 있습니다.');
+   const waiting=rescueResponders(g),limit=rescueLimit(g);ensure(limit>0);
+   g.stats.asks++;waitFor(g,'rescue',{hidden,exposed,waiting,offers:[],limit,window:g.rev});
+   note(g,i,'R','초코더미 2장 공개 · 구조를 원하는 사람은 선착순 '+limit+'명까지 참여할 수 있어요.');
   }else{
    g.stats.guesses++;waitFor(g,'guess',{hidden,exposed,to:t});
    note(g,i,'G','초코더미 2장 공개 · 남은 한 장의 계열을 맞혀 주세요.',[t]);
@@ -1432,8 +1434,8 @@ function promptBox(g,active){
   if(chips(g.hand)>=2){
    let secret=g.hand.find(r=>!chip(r))||'2',normal=g.moves.includes(secret);
    h+='<h3>초코더미 '+chips(g.hand)+'장 · 행동을 선택하세요</h3>';
-   h+='<div class="hint">'+(g.fresh?'이번에 뽑은 안코는 단독으로 낼 수 없어요.':g.trap>=0?'안코 트리플 발동 중 · 지정 불가인 상대는 제외해요.':!g.good?'구조 보상 소진 · 구조 요청은 끝났어요.':'이번 차례에 한 가지 행동만 할 수 있어요.')+'</div><div class="ability">';
-   if(g.moves.includes('R'))h+=btn('choose','살려줘!<small>구조자 최대 '+Math.min(2,g.good,o.length)+'명</small>','rescue','R');
+   h+='<div class="hint">'+(g.fresh?'이번에 뽑은 안코는 단독으로 낼 수 없어요.':g.trap>=0?'안코 트리플을 발동한 사람은 구조할 수 없어요. 그 사람을 지목할 수도 없어요.':!g.good?'구조 보상 소진 · 구조 요청은 끝났어요.':'이번 차례에 한 가지 행동만 할 수 있어요.')+'</div><div class="ability">';
+   if(g.moves.includes('R'))h+=btn('choose','살려줘!<small>구조자 선착순 '+rescueLimit(g)+'명</small>','rescue','R');
    if(g.moves.includes('G'))h+=btn('choose','맞혀봐!<small>한 명을 지목해요</small>','gold','G');
    if(normal)h+=btn('card',cname(secret)+' 사용<small>일반 카드 효과</small>','simple',g.hand.indexOf(secret));
    return h+'</div>'
@@ -1442,7 +1444,7 @@ function promptBox(g,active){
  }
  let h='<h3>'+cname(sel)+'</h3>',ready=true,caption='사용하기',needs=targeted(sel),blind=sel==='3'||sel==='J';
  if(sel==='R'){
-  h+='앞에 초코더미 두 장을 내려놓아요. '+(g.hand.includes('K')?'구조자마다 피해 1, 구조자가 없으면 안코 트리플 발동.':'구조자가 있으면 구조 성공, 없으면 내가 피해 1.');
+  h+='모두에게 도움을 요청해요. 다른 사람은 각자 참여하거나 통과해요. '+(g.hand.includes('K')?'구조자마다 피해 1, 구조자가 없으면 안코 트리플 발동.':'구조자가 있으면 구조 성공, 없으면 내가 피해 1.');
   caption='살려줘! 선언'
  }else if(sel==='4'&&o.length){
   h+='두 장을 그대로 두거나 상대 한 명의 손패와 전부 바꿔요.<div class="controls">'+o.map(i=>btn('to',bname(i),'pick '+(to===i?'chosen':''),i)).join('')+'</div>';
@@ -1556,12 +1558,12 @@ function rules(){
  ['방금 뽑은 안코','살려줘! / 맞혀봐!','맞혀봐!'],
  ['들고 있던 안코','단독 사용 / 살려줘! / 맞혀봐!','단독 사용 / 맞혀봐!'],
  ['마쉬멜로','일반 사용 / 맞혀봐!','일반 사용 / 맞혀봐!']])+
- '<p>살려줘!와 맞혀봐!는 지목할 상대가 있어야 해요. 초코더미 2장을 공개하고 나머지 1장은 가려요. 반환할 때 안코는 덱에 섞고 나머지는 사용 더미에 놓아요. 방어해도 교환은 유지해요.</p>',!!view&&chips(view.hand)>=2)+
- section('살려줘!　구조 요청','<p>구조에 참여하려면 마쉬멜로 1장을 고르고 살려줄게!를 눌러요. 참여하지 않으려면 통과해요. 방장에게 응답이 도착한 순서로 최대 2명, 보상이 한 장이면 한 명만 구조해요. 정원이 차거나 모두 답하면 각 구조자가 낸 카드와 초코더미 1장을 바꾸고 숨긴 카드를 공개해요.</p>'+
+ '<p>‘살려줘!’나 ‘맞혀봐!’를 선택하면 초코더미 2장을 공개하고 나머지 1장은 가려요. 방어해도 교환은 유지해요.</p>',!!view&&chips(view.hand)>=2)+
+ section('살려줘!　구조 요청','<p>내가 모두에게 도움을 요청하면 다른 사람은 각자 구조에 참여할지 결정해요. 참여하려면 마쉬멜로 1장을 고르고 ‘살려줄게!’를 눌러요. 나머지는 통과해요. 방장에게 응답이 도착한 순서로 최대 2명, 보상이 한 장이면 한 명만 구조해요. 정원이 차거나 모두 답하면 각 구조자가 낸 카드와 초코더미 1장을 바꾸고 숨긴 카드를 공개해요.</p>'+
  tab(['숨긴 카드','구조자 없음','구조자 있음'],[['초코더미','요청자 피해 1','요청자 피해 없음, 구조자마다 보상 1장'],['안코','안코 트리플 발동','구조자마다 피해 1, 보상 없음']])+
- '<p>안코 트리플이 발동한 경우를 제외하고 숨긴 카드만 반환해요.</p>',focus==='rescue')+
- section('맞혀봐!　계열 추리','<p>지목한 상대가 초코 또는 마쉬멜로로 답한 뒤 숨긴 카드를 공개해요. 상대가 틀리면 내 초코더미 두 장과 상대의 손패 두 장을 먼저 맞바꿔요.</p>'+
- tab(['숨긴 카드','상대 정답','상대 오답 · 교환 후'],[['초코더미','내가 피해 1, 숨긴 카드 반환','상대 피해 1, 숨긴 카드 반환'],['안코','안코 트리플 발동','상대 피해 1, 안코 반환'],['마쉬멜로','효과 없이 숨긴 카드 반환','내 손패 3장 중 1장 골라 반환']]),focus==='guess'||focus==='discard')+
+ '<p>초코더미를 숨겼다면 그 1장만 사용 더미에 놓아요. 안코를 숨겼다면 구조자가 있을 때는 덱에 섞고, 없을 때는 안코 트리플을 발동해요.</p>',focus==='rescue')+
+ section('맞혀봐!　계열 추리','<p>내가 상대 한 명을 지목해요. 그 사람이 “초코” 또는 “마쉬멜로”로 답하면 숨긴 카드를 공개해요. 안코도 초코 계열이에요. 상대가 틀리면 내 초코더미 두 장과 상대의 손패 두 장을 먼저 맞바꿔요.</p>'+
+ tab(['숨긴 카드','상대 정답','상대 오답 · 교환 후'],[['초코더미','내가 피해 1, 숨긴 카드 반환','상대 피해 1, 숨긴 카드 반환'],['안코','안코 트리플 발동','상대 피해 1, 안코 반환'],['마쉬멜로','효과 없이 숨긴 카드 반환','내 손패 3장 중 1장 골라 반환']])+'<p>반환할 때 안코는 덱에 섞고, 초코더미와 마쉬멜로는 사용 더미에 놓아요.</p>',focus==='guess'||focus==='discard')+
  section('피해와 방어','<p>피해 1마다 라이프 1개를 잃어요. 앞에 방어 카드가 있으면 반드시 1장을 써서 막아요. 여러 장이면 하나를 골라요. 피해 이외의 효과는 그대로 진행돼요.</p>'+
  tab(['방어 카드','얻는 방법','방어에 쓴 뒤'],[['일반 마망','내 차례에 펼치기','사용 더미에 놓기'],['구조 보상','구조 성공 즉시 펼치기','게임에서 제외'],['선의 마망','마망 트리플','원래 자리로 돌리고 일반 마망은 사용 더미에 놓기']]),focus==='defense')+
  section('트리플과 1대1','<p><b>마망 트리플</b>　'+C.M[2]+'</p><p><b>안코 트리플</b>　'+C.A[2]+'</p><div class="callout alert"><b>1대1</b>　안코 트리플을 발동한 상대가 복귀할 때까지 마쉬멜로 1, 2, 3, 5번은 효과 없이 내요. 피해를 처리한 뒤 살아남았고 초코더미만 3장이라면 방금 뽑은 한 장을 사용 더미에 놓고 추가 피해 없이 마쳐요.</div>',!!view&&view.trap>=0))
@@ -1647,7 +1649,7 @@ function click(a,v){
   case 'pick':pick=j;break;
   case 'give':give=j;break;
   case 'recover':rec=!!j;break;
-  case 'play':return move({type:'play',r:sel,slot,to,pick,passSwap:false,toss:toss.slice(),recover:rec===true});
+  case 'play':return move(sel==='R'?{type:'play',r:'R'}:{type:'play',r:sel,slot,to,pick,passSwap:false,toss:toss.slice(),recover:rec===true});
   case 'exchange':return move({type:'exchange',pick,give});
  }
  renderBoard()
